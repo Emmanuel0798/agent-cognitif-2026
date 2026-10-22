@@ -1,5 +1,7 @@
 """File `./agent.py`"""
 import os
+import sys
+import argparse
 import requests
 
 from outils import OUTILS
@@ -53,10 +55,12 @@ def interrogerModele(messages, sequencesArret=None):
     return reponse.json()["message"]["content"]
 
 
-if __name__ == "__main__":
-    question = "je veux acheter 3 casques et 2 webcame ?"
 
-    message = [{"role": "system", "content": PROMPT_SYSTEME}, {"role": "user", "content": question}]
+def repondre(question, budget=2000, ecriture=False, sans_harnais=False):
+    message = [
+        {"role": "system", "content": PROMPT_SYSTEME},
+        {"role": "user", "content": question}
+    ]
 
     for tour in range(1, 11):
         reponse = interrogerModele(message, ["Observation"])
@@ -70,9 +74,7 @@ if __name__ == "__main__":
         reponseFinale = extraireReponse(reponse)
 
         if reponseFinale is not None:
-            print("RÉPONSE FINALE")
-            print(reponseFinale)
-            break
+            return reponseFinale
 
         action = extraireAction(reponse)
 
@@ -95,5 +97,82 @@ if __name__ == "__main__":
 
         message.append(observationEnObjet)
 
-    else:
-        print("Limite de sécurité atteinte : aucune Réponse finale après 10 tours.")
+    return "Limite de sécurité atteinte : aucune Réponse finale après 10 tours."
+
+
+
+def repondre(question, budget=2000, ecriture=False, sans_harnais=False):
+    message = [
+        {"role": "system", "content": PROMPT_SYSTEME},
+        {"role": "user", "content": question}
+    ]
+
+    for tour in range(1, 11):
+        print()
+        reponse = interrogerModele(message, ["Observation"])
+        reponse = couperAvantObservation(reponse)
+
+        message.append({"role": "assistant", "content": reponse})
+
+        print("REPONSE")
+        print(reponse)
+
+        reponseFinale = extraireReponse(reponse)
+
+        if reponseFinale is not None:
+            return reponseFinale
+
+        action = extraireAction(reponse)
+
+        if action is not None:
+            nomOutil, arguments = action
+            print("ACTIONS")
+            print(action)
+
+            observation = executerOutil(nomOutil, arguments)
+        else:
+            observation = "format invalide : écris une Action ou une Réponse"
+
+        print("OBSERVATION")
+        print(observation)
+
+        observationEnObjet = {
+            "role": "user",
+            "content": f"Observation : {observation}"
+        }
+
+        message.append(observationEnObjet)
+
+    return "Limite de sécurité atteinte : aucune Réponse finale après 10 tours."
+
+
+if __name__ == "__main__":
+    parseur = argparse.ArgumentParser()
+    parseur.add_argument("--budget", type=int, default=2000)
+    parseur.add_argument("--ecriture", action="store_true")
+    parseur.add_argument("--sans-harnais", action="store_true")
+    parseur.add_argument("question", nargs="*")
+
+    args = parseur.parse_args()
+
+    if args.budget <= 0:
+        parseur.error("--budget doit être un entier positif")
+
+    if args.question:
+        question = " ".join(args.question)
+        print(f"Vous : {question}")
+        print(f"Agent : {repondre(question, args.budget, args.ecriture, args.sans_harnais)}")
+        sys.exit(0)
+
+    while True:
+        try:
+            question = input("Vous : ")
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+
+        if not question.strip():
+            break
+
+        print(f"Agent : {repondre(question, args.budget, args.ecriture, args.sans_harnais)}")
+
