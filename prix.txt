@@ -1,0 +1,6 @@
+clavier;45
+souris;25
+écran;300
+casque;80
+câble;12
+webcam;60

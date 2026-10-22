@@ -1,9 +1,18 @@
 import os
 import requests
 
+from outils import OUTILS
+from decodage import couperAvantObservation, extraireAction
+
+PROMPT_SYSTEME = open("prompt-systeme.txt", encoding="utf-8").read()
 MODELE = os.environ.get("MODELE", "qwen2.5:7b-instruct")
 URL_OLLAMA = "http://localhost:11434/api/chat"
 
+def executerOutil(nomOutil, arguments):
+    print("outil", nomOutil)
+    outil = OUTILS.get(nomOutil)
+    resultat = str(outil("arguments"))
+    return resultat
 
 def interrogerModele(messages, sequencesArret=None):
     """Envoie la conversation au modèle et renvoie le texte de sa réponse."""
@@ -28,4 +37,28 @@ def interrogerModele(messages, sequencesArret=None):
 
 
 if __name__ == "__main__":
-    print(interrogerModele([{"role": "user", "content": "Réponds en un mot : quelle est la capitale du Québec ?"}]))
+    question = "il me faut le prix du clavier. ?"
+    message = [{"role":"system", "content":PROMPT_SYSTEME},{"role":"user","content":question}]
+    reponse = interrogerModele(message)
+    print("REPONSE")
+    print(reponse)
+
+    decoupage = couperAvantObservation(reponse)
+    print("DECOUPAGE")
+    print(decoupage)
+    action = extraireAction(decoupage)
+    print("ACTIONS")
+    print(action)
+
+    nomOutil, arguments = action
+    observation = executerOutil(nomOutil, arguments)
+    print("OBSERVATION")
+    print(observation)
+
+    observationEnObjet = {"role":"user","content": observation}
+    message.append(observationEnObjet)
+    reponse = interrogerModele(message)
+    print("REPONSE")
+    print(reponse)
+
+    
