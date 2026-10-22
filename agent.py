@@ -1,3 +1,4 @@
+"""./agent.py"""
 import os
 import requests
 
@@ -11,8 +12,11 @@ URL_OLLAMA = "http://localhost:11434/api/chat"
 def executerOutil(nomOutil, arguments):
     print("outil", nomOutil)
     outil = OUTILS.get(nomOutil)
-    resultat = str(outil("arguments"))
+    if outil is None:
+        return f"outil inconnu : {nomOutil}"
+    resultat = str(outil(*arguments))
     return resultat
+
 
 def interrogerModele(messages, sequencesArret=None):
     """Envoie la conversation au modèle et renvoie le texte de sa réponse."""
@@ -37,15 +41,15 @@ def interrogerModele(messages, sequencesArret=None):
 
 
 if __name__ == "__main__":
-    question = "il me faut le prix du clavier. ?"
+    question = "je veux acheter 3 casques et 2 webcame. ?"
     message = [{"role":"system", "content":PROMPT_SYSTEME},{"role":"user","content":question}]
-    reponse = interrogerModele(message)
+    reponse = interrogerModele(message, ["Observation"])
     print("REPONSE")
     print(reponse)
 
     decoupage = couperAvantObservation(reponse)
-    print("DECOUPAGE")
-    print(decoupage)
+    # print("DECOUPAGE")
+    # print(decoupage)
     action = extraireAction(decoupage)
     print("ACTIONS")
     print(action)
@@ -55,10 +59,9 @@ if __name__ == "__main__":
     print("OBSERVATION")
     print(observation)
 
-    observationEnObjet = {"role":"user","content": observation}
+    observationEnObjet = {"role":"user","content": f"Observation : {observation}"}
+    print(observationEnObjet)
     message.append(observationEnObjet)
     reponse = interrogerModele(message)
     print("REPONSE")
-    print(reponse)
-
-    
+    print(reponse)    

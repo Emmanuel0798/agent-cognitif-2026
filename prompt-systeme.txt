@@ -24,3 +24,6 @@ Pensée : 3 claviers font 3 x 45.
 Action : calculer("3 * 45")
 Observation : 135
 Réponse : trois claviers coûtent 135 $.
+
+Pour plusieurs produits, utilise une Action chercherPrix par produit.
+Ne regroupe jamais plusieurs noms de produits dans un seul argument.
