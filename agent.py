@@ -9,7 +9,7 @@ from decodage import couperAvantObservation, extraireAction, extraireReponse
 
 PROMPT_SYSTEME = open("prompt-systeme.txt", encoding="utf-8").read()
 MODELE = os.environ.get("MODELE", "qwen2.5:7b-instruct")
-URL_OLLAMA = "http:/localhost:11434/api/chat"
+URL_OLLAMA = "http://localhost:11434/api/chat"
 
 BUDGET_JETONS = 2000
 CARACTERES_PAR_JETON = 4
@@ -62,17 +62,26 @@ def interrogerModele(messages, sequencesArret=None):
     return reponse.json()["message"]["content"]
 
 def repondre(question, budget=2000, ecriture=False, sans_harnais=False):
-    message = [
-        {"role": "system", "content": PROMPT_SYSTEME},
-        {"role": "user", "content": question}
-    ]
+    systeme = {"role": "system", "content": PROMPT_SYSTEME}
+    historique = [{"role": "user", "content": question}]
 
     for tour in range(1, 11):
         print()
-        reponse = interrogerModele(message, ["Observation"])
+        print(f"--- Tour {tour} ---")
+
+        jetons = estimerJetons([systeme] + historique)
+        print(f"[contexte : {jetons} / {budget} jetons]")
+
+        if jetons > budget:
+            print("[budget dépassé : résumé de l'historique en cours]")
+            historique = resumerHistorique(historique, question)
+            jetons = estimerJetons([systeme] + historique)
+            print(f"[contexte après résumé : {jetons} jetons]")
+
+        reponse = interrogerModele([systeme] + historique, ["Observation"])
         reponse = couperAvantObservation(reponse)
 
-        message.append({"role": "assistant", "content": reponse})
+        historique.append({"role": "assistant", "content": reponse})
 
         print("REPONSE")
         print(reponse)
@@ -101,7 +110,7 @@ def repondre(question, budget=2000, ecriture=False, sans_harnais=False):
             "content": f"Observation : {observation}"
         }
 
-        message.append(observationEnObjet)
+        historique.append(observationEnObjet)
 
     return "Limite de sécurité atteinte : aucune Réponse finale après 10 tours."
 
