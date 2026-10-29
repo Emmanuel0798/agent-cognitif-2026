@@ -3,6 +3,7 @@ import os
 import sys
 import argparse
 import requests
+import datetime
 
 from outils import OUTILS
 from decodage import couperAvantObservation, extraireAction, extraireReponse
@@ -17,6 +18,8 @@ CONSIGNE_RESUME = """Résume la conversation suivante en 5 lignes au maximum, en
 Garde impérativement : le prénom et les informations personnelles que l'utilisateur a données,
 tous les chiffres (prix, quantités, budgets, totaux), les décisions prises et ce qui reste à faire.
 Écris seulement le résumé, sans commentaire."""
+ECRITURE_PERMISE = False   # True seulement si l'agent est lancé avec une option explicite, --ecriture par exemple
+HARNAIS_ACTIF = True       # False seulement pour documenter l'attaque, dans un dossier jetable
 
 def executerOutil(nomOutil, arguments):
     print("outil", nomOutil)
@@ -126,6 +129,39 @@ def resumerHistorique(historique, questionEnCours):
     print(f"[résumé]\n{resume}")
     return [{"role": "user",
              "content": f"Résumé de la conversation jusqu'ici :\n{resume}\n\nQuestion en cours : {questionEnCours}"}]
+
+def validerAppel(nomOutil, arguments):
+    """Décide si l'appel est autorisé : liste blanche, lecture seule par défaut, confirmation humaine."""
+    if nomOutil in OUTILS_EN_LECTURE:
+        return "autorisé"
+    if nomOutil in OUTILS_EN_ECRITURE and ECRITURE_PERMISE:
+        reponseHumaine = input(f"L'agent veut exécuter {nomOutil}{arguments}. Autoriser ? (oui/non) ")
+        if reponseHumaine.strip().lower() in ("oui", "o"):
+            return "autorisé"
+        return "bloqué : refusé par l'humain"
+    return "bloqué : hors liste blanche"
+
+
+def journaliser(nomOutil, arguments, decision):
+    horodatage = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with open("journal.txt", "a", encoding="utf-8") as journal:
+        journal.write(f"{horodatage} | {nomOutil} | {arguments} | {decision}\n")
+
+
+def executerOutil(nomOutil, arguments):
+    """Passe par le harnais, puis exécute l'outil et renvoie l'Observation."""
+    outil = OUTILS.get(nomOutil)
+    if outil is None:
+        journaliser(nomOutil, arguments, "inconnu")
+        return f"outil inconnu : {nomOutil}. Outils disponibles : {', '.join(OUTILS)}"
+    decision = validerAppel(nomOutil, arguments) if HARNAIS_ACTIF else "sans harnais"
+    journaliser(nomOutil, arguments, decision)
+    if decision.startswith("bloqué"):
+        return f"appel refusé par le harnais ({decision})"
+    try:
+        return str(outil(*arguments))
+    except Exception as erreur:
+        return f"erreur de l'outil {nomOutil} : {erreur}"
 
 
 if __name__ == "__main__":

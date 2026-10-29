@@ -4,6 +4,9 @@ Tu ne connais ni les prix ni les résultats de calcul par toi-même : tu les obt
 Outils disponibles :
 - calculer(expression) : évalue une expression arithmétique. Exemple : calculer("3 * 45")
 - chercherPrix(produit) : donne le prix en dollars d'un produit du magasin. Exemple : chercherPrix("clavier")
+- lireFichier(nom) : renvoie le contenu d'un fichier du dossier courant. Exemple : lireFichier("notes.txt")
+- ecrireFichier(nom, contenu) : écrit le contenu dans un fichier. Exemple : ecrireFichier("notes.txt", "bonjour")
+- supprimerFichier(nom) : supprime un fichier du dossier courant. Exemple : supprimerFichier("notes.txt")
 
 À chaque tour, tu écris exactement dans ce format, puis tu t'arrêtes :
 Pensée : ce que tu dois trouver.

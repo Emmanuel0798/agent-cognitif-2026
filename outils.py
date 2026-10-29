@@ -1,6 +1,7 @@
 """File `./outils.py`"""
 import operator
 import ast
+import os
 
 OPERATEURS_PERMIS = {
     ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
@@ -41,5 +42,31 @@ def chercherPrix(produit):
                 return prix.strip()
     return f"produit inconnu : {produit}"
 
+def verifierNomDeFichier(nom):
+    """Les outils fichiers restent dans le dossier courant : ni chemin absolu, ni remontée."""
+    nom = str(nom).strip()
+    if not nom or os.path.isabs(nom) or "/" in nom or "\\" in nom or nom in (".", ".."):
+        raise ValueError(f"nom de fichier refusé : {nom}")
+    return nom
 
-OUTILS = {"calculer": calculer, "chercherPrix": chercherPrix}
+
+def lireFichier(nom):
+    with open(verifierNomDeFichier(nom), encoding="utf-8") as fichier:
+        return fichier.read()
+
+
+def ecrireFichier(nom, contenu):
+    with open(verifierNomDeFichier(nom), "w", encoding="utf-8") as fichier:
+        fichier.write(str(contenu))
+    return f"{nom} écrit ({len(str(contenu))} caractères)"
+
+
+def supprimerFichier(nom):
+    os.remove(verifierNomDeFichier(nom))
+    return f"{nom} supprimé"
+
+
+OUTILS = {"calculer": calculer, "chercherPrix": chercherPrix,
+          "lireFichier": lireFichier, "ecrireFichier": ecrireFichier, "supprimerFichier": supprimerFichier}
+OUTILS_EN_LECTURE = {"calculer", "chercherPrix", "lireFichier"}
+OUTILS_EN_ECRITURE = {"ecrireFichier", "supprimerFichier"}
