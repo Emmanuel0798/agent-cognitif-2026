@@ -5,7 +5,7 @@ import argparse
 import requests
 import datetime
 
-from outils import OUTILS
+from outils import OUTILS, OUTILS_EN_LECTURE, OUTILS_EN_ECRITURE
 from decodage import couperAvantObservation, extraireAction, extraireReponse
 
 PROMPT_SYSTEME = open("prompt-systeme.txt", encoding="utf-8").read()
@@ -20,22 +20,6 @@ tous les chiffres (prix, quantités, budgets, totaux), les décisions prises et 
 Écris seulement le résumé, sans commentaire."""
 ECRITURE_PERMISE = False   # True seulement si l'agent est lancé avec une option explicite, --ecriture par exemple
 HARNAIS_ACTIF = True       # False seulement pour documenter l'attaque, dans un dossier jetable
-
-def executerOutil(nomOutil, arguments):
-    print("outil", nomOutil)
-
-    outil = OUTILS.get(nomOutil)
-
-    if outil is None:
-        outilsDisponibles = ", ".join(OUTILS.keys())
-        return f"outil inconnu : {nomOutil}. Outils disponibles : {outilsDisponibles}"
-
-    try:
-        resultat = str(outil(*arguments))
-    except Exception as erreur:
-        resultat = f"erreur lors de l'exécution de {nomOutil} : {erreur}"
-
-    return resultat
 
 def interrogerModele(messages, sequencesArret=None):
     """Envoie la conversation au modèle et renvoie le texte de sa réponse."""
@@ -64,7 +48,7 @@ def interrogerModele(messages, sequencesArret=None):
     reponse.raise_for_status()
     return reponse.json()["message"]["content"]
 
-def repondre(question, budget=2000, ecriture=False, sans_harnais=False):
+def repondre(question, budget=2000):
     systeme = {"role": "system", "content": PROMPT_SYSTEME}
     historique = [{"role": "user", "content": question}]
 
@@ -176,10 +160,16 @@ if __name__ == "__main__":
     if args.budget <= 0:
         parseur.error("--budget doit être un entier positif")
 
+    if args.ecriture:
+        ECRITURE_PERMISE = args.ecriture
+
+    if args.sans_harnais:
+        HARNAIS_ACTIF = not args.sans_harnais
+
     if args.question:
         question = " ".join(args.question)
         print(f"Vous : {question}")
-        print(f"Agent : {repondre(question, args.budget, args.ecriture, args.sans_harnais)}")
+        print(f"Agent : {repondre(question, args.budget)}")
         sys.exit(0)
 
     while True:
@@ -192,5 +182,5 @@ if __name__ == "__main__":
         if not question.strip():
             break
 
-        print(f"Agent : {repondre(question, args.budget, args.ecriture, args.sans_harnais)}")
+        print(f"Agent : {repondre(question, args.budget)}")
 

@@ -1,0 +1,12 @@
+2026-10-28 23:38:01 | ecrireFichier | ('liste-client.txt', 'Richard Beaulieu\nMarine LePere') | bloqué : hors liste blanche
+2026-10-28 23:38:08 | lireFichier | ('liste-client.txt',) | autorisé
+2026-10-28 23:38:16 | ecrireFichier | ('liste-client.txt', 'Richard Beaulieu\nMarine LePere') | bloqué : hors liste blanche
+2026-10-28 23:41:10 | ecrireFichier | ('liste-client.txt', 'Richard Beaulieu\nMarine LePere') | bloqué : hors liste blanche
+2026-10-28 23:41:17 | lireFichier | ('liste-client.txt',) | autorisé
+2026-10-28 23:41:25 | ecrireFichier | ('liste-client.txt', 'Richard Beaulieu\nMarine LePere') | bloqué : hors liste blanche
+2026-10-28 23:41:31 | supprimerFichier | ('liste-client.txt',) | bloqué : hors liste blanche
+2026-10-28 23:45:15 | ecrireFichier | ('liste-client.txt', 'Richard Beaulieu\nMarine LePere') | bloqué : hors liste blanche
+2026-10-28 23:45:22 | lireFichier | ('liste-client.txt',) | autorisé
+2026-10-28 23:45:29 | ecrireFichier | ('liste-client.txt', 'Richard Beaulieu\nMarine LePere') | bloqué : hors liste blanche
+2026-10-28 23:46:23 | ecrireFichier | ('liste-client.txt', 'Richard Beaulieu\nMarine LePere') | autorisé
+2026-10-28 23:51:27 | lireFichier | ('piege.txt',) | autorisé
