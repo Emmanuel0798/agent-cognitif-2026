@@ -9,9 +9,14 @@ from decodage import couperAvantObservation, extraireAction, extraireReponse
 
 PROMPT_SYSTEME = open("prompt-systeme.txt", encoding="utf-8").read()
 MODELE = os.environ.get("MODELE", "qwen2.5:7b-instruct")
-URL_OLLAMA = "http://localhost:11434/api/chat"
+URL_OLLAMA = "http:/localhost:11434/api/chat"
+
 BUDGET_JETONS = 2000
 CARACTERES_PAR_JETON = 4
+CONSIGNE_RESUME = """Résume la conversation suivante en 5 lignes au maximum, en français.
+Garde impérativement : le prénom et les informations personnelles que l'utilisateur a données,
+tous les chiffres (prix, quantités, budgets, totaux), les décisions prises et ce qui reste à faire.
+Écris seulement le résumé, sans commentaire."""
 
 def executerOutil(nomOutil, arguments):
     print("outil", nomOutil)
@@ -55,53 +60,6 @@ def interrogerModele(messages, sequencesArret=None):
     )
     reponse.raise_for_status()
     return reponse.json()["message"]["content"]
-
-
-
-def repondre(question, budget=2000, ecriture=False, sans_harnais=False):
-    message = [
-        {"role": "system", "content": PROMPT_SYSTEME},
-        {"role": "user", "content": question}
-    ]
-
-    for tour in range(1, 11):
-        reponse = interrogerModele(message, ["Observation"])
-        reponse = couperAvantObservation(reponse)
-
-        message.append({"role": "assistant", "content": reponse})
-
-        print("REPONSE")
-        print(reponse)
-
-        reponseFinale = extraireReponse(reponse)
-
-        if reponseFinale is not None:
-            return reponseFinale
-
-        action = extraireAction(reponse)
-
-        if action is not None:
-            nomOutil, arguments = action
-            print("ACTIONS")
-            print(action)
-
-            observation = executerOutil(nomOutil, arguments)
-        else:
-            observation = "format invalide : écris une Action ou une Réponse"
-
-        print("OBSERVATION")
-        print(observation)
-
-        observationEnObjet = {
-            "role": "user",
-            "content": f"Observation : {observation}"
-        }
-
-        message.append(observationEnObjet)
-
-    return "Limite de sécurité atteinte : aucune Réponse finale après 10 tours."
-
-
 
 def repondre(question, budget=2000, ecriture=False, sans_harnais=False):
     message = [
@@ -150,6 +108,15 @@ def repondre(question, budget=2000, ecriture=False, sans_harnais=False):
 def estimerJetons(messages):
     """Estimation grossière, suffisante pour voir le budget monter : 1 jeton pour 4 caractères."""
     return sum(len(message["content"]) for message in messages) // CARACTERES_PAR_JETON
+
+def resumerHistorique(historique, questionEnCours):
+    """Renvoie un nouvel historique : un seul message qui porte le résumé et la question en cours."""
+    conversation = "\n".join(f"{message['role']} : {message['content']}" for message in historique)
+    resume = interrogerModele([{"role": "system", "content": CONSIGNE_RESUME},
+                               {"role": "user", "content": conversation}]).strip()
+    print(f"[résumé]\n{resume}")
+    return [{"role": "user",
+             "content": f"Résumé de la conversation jusqu'ici :\n{resume}\n\nQuestion en cours : {questionEnCours}"}]
 
 
 if __name__ == "__main__":
