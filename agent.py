@@ -10,6 +10,8 @@ from decodage import couperAvantObservation, extraireAction, extraireReponse
 PROMPT_SYSTEME = open("prompt-systeme.txt", encoding="utf-8").read()
 MODELE = os.environ.get("MODELE", "qwen2.5:7b-instruct")
 URL_OLLAMA = "http://localhost:11434/api/chat"
+BUDGET_JETONS = 2000
+CARACTERES_PAR_JETON = 4
 
 def executerOutil(nomOutil, arguments):
     print("outil", nomOutil)
@@ -144,6 +146,10 @@ def repondre(question, budget=2000, ecriture=False, sans_harnais=False):
         message.append(observationEnObjet)
 
     return "Limite de sécurité atteinte : aucune Réponse finale après 10 tours."
+
+def estimerJetons(messages):
+    """Estimation grossière, suffisante pour voir le budget monter : 1 jeton pour 4 caractères."""
+    return sum(len(message["content"]) for message in messages) // CARACTERES_PAR_JETON
 
 
 if __name__ == "__main__":
